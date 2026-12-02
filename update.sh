@@ -20,7 +20,7 @@ if ! flock -n 9; then
     exit 1
 fi
 
-WORKDIR="$(mktemp -d /tmp/skyfam-update.XXXXXXXX)"
+WORKDIR="$(mktemp -d /var/tmp/skyfam-update.XXXXXXXX)"
 
 trap 'rm -rf -- "$WORKDIR"' EXIT
 
