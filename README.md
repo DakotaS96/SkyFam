@@ -221,6 +221,29 @@ git pull
 
 Some updates may require restarting services.
 
+## YallBot Automatic Detection Upgrade
+
+Existing SkyFam installations can receive the automatic
+YallBot detection update without reinstalling SkyFam.
+
+After pulling the latest repository changes, run:
+
+    sudo bash update-yallbot.sh
+
+This upgrade installs the required detection dependencies,
+deploys the updated dashboard template, and enables the
+daily 8:00 AM YallBot detection timer.
+
+Existing administrator passwords, API keys, uploaded photos,
+FamilyChat messages, radio settings, and public URLs are
+not modified.
+
+The previous dashboard template is backed up before deployment.
+Custom dashboard template modifications may need to be reapplied.
+
+The dashboard service will restart during the upgrade.
+
+
 ---
 
 # Raspberry Pi Kiosk Use
@@ -292,6 +315,40 @@ This file contains sensitive information and should never be uploaded to GitHub.
 ---
 
 # YouTube Support
+
+## Automatic YallBot Livestream Detection
+
+SkyFam automatically detects the current national YallBot
+livestream every morning at 8:00 AM (server local time).
+
+- No YouTube API key is required.
+- yt-dlp is the primary detection method.
+- An optional YouTube API key provides fallback detection.
+- API fallback searches are limited to one per Pacific Time day.
+- Failed detection retains the last known video ID.
+- Connected dashboards check for updated video IDs every minute.
+- Ryan Hall live alert detection remains independent.
+
+### Manually check for a new YallBot stream
+
+    sudo systemctl start skyfam-yallbot.service
+
+### View detection logs
+
+    sudo journalctl -u skyfam-yallbot.service -n 30 --no-pager
+
+### Update yt-dlp
+
+If YouTube changes its website and detection stops working:
+
+    sudo /opt/yallbot-venv/bin/python -m pip install --upgrade yt-dlp
+    sudo systemctl start skyfam-yallbot.service
+
+### Verify the scheduled check
+
+    systemctl list-timers skyfam-yallbot.timer
+
+
 
 SkyFam can optionally use the YouTube Data API for automatic livestream detection.
 

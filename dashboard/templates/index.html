@@ -1346,8 +1346,8 @@ function closeMedia() {
 
 // ==================== YallBot / Ryan Hall Controls ====================
 
-const YALLBOT_VIDEO_ID =
-    "rqHW2HhgGQ0";
+let YALLBOT_VIDEO_ID =
+    "EUA79p2LObM";
 
 let yallbotPlayer;
 let currentVideoMode =
@@ -1355,6 +1355,45 @@ let currentVideoMode =
 
 let forceYallbotPaused =
     false;
+
+// Automatically refresh the cached YallBot video ID.
+async function refreshYallbotVideoId() {
+    try {
+        const response = await fetch(
+            "/static/yallbot_channel.json?" + Date.now(),
+            {cache: "no-store"}
+        );
+
+        if (!response.ok) return;
+
+        const data = await response.json();
+
+        if (!/^[A-Za-z0-9_-]{11}$/.test(data.videoId)) return;
+        if (data.videoId === YALLBOT_VIDEO_ID) return;
+
+        YALLBOT_VIDEO_ID = data.videoId;
+
+        if (
+            currentVideoMode === "yallbot" &&
+            yallbotPlayer &&
+            typeof yallbotPlayer.getPlayerState === "function"
+        ) {
+            const wasPlaying =
+                yallbotPlayer.getPlayerState() === 1;
+
+            if (wasPlaying && !forceYallbotPaused) {
+                yallbotPlayer.loadVideoById(YALLBOT_VIDEO_ID);
+            } else {
+                yallbotPlayer.cueVideoById(YALLBOT_VIDEO_ID);
+            }
+        }
+    } catch (error) {
+        console.warn("YallBot cache check failed", error);
+    }
+}
+
+refreshYallbotVideoId();
+setInterval(refreshYallbotVideoId, 60000);
 
 function pauseRadio() {
 
@@ -2161,9 +2200,6 @@ if (touchNavigation) {
         }
     );
 }
-
-const YALLBOT_URL =
-    "https://www.youtube.com/embed/rqHW2HhgGQ0?enablejsapi=1&autoplay=0&controls=0&modestbranding=1&rel=0";
 
 let liveStatus = {
     live: false,

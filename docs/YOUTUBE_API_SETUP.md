@@ -1,5 +1,14 @@
 # Create a YouTube Data API Key for SkyFam
 
+
+> [!NOTE]
+> A YouTube API key is optional. SkyFam automatically detects
+> YallBot livestreams using yt-dlp without an API key.
+> Configuring a key enables Ryan Hall live alerts and provides
+> fallback detection if yt-dlp stops working.
+> YallBot API searches are limited to one per Pacific Time day.
+
+
 SkyFam uses the YouTube Data API to check YouTube for supported livestream information. This guide walks through creating a Google Cloud project, creating a restricted YouTube Data API key, and saving it in SkyFam.
 
 You will need:

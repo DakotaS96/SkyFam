@@ -54,3 +54,9 @@ dashboard/games/solitaire/js/yui-unpack/yui/tests/
 # User-uploaded photos and generated HEIC previews
 # Already tracked placeholder assets remain tracked.
 dashboard/static/photos/*
+
+dashboard/static/yallbot_channel.json
+
+dashboard/static/.yallbot_search_state
+
+dashboard/static/.yallbot-*

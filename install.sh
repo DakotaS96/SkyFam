@@ -62,6 +62,7 @@ apt update
 
 apt install -y \
     python3 \
+    python3-venv \
     python3-flask \
     python3-requests \
     python3-opencv \
@@ -241,6 +242,50 @@ Unit=skyfam-familychat-cleanup.service
 WantedBy=timers.target
 EOF_CLEANUP_TIMER
 
+
+# ------------------------------------------------------------
+# Automatic YallBot livestream detection
+# ------------------------------------------------------------
+
+echo
+echo "Configuring automatic YallBot detection..."
+
+if python3 -m venv /opt/yallbot-venv && \
+    /opt/yallbot-venv/bin/python -m pip install --upgrade yt-dlp
+then
+    echo "YallBot detection dependency installed."
+else
+    echo "WARNING: yt-dlp installation failed."
+    echo "YallBot will use the cached stream or optional API fallback."
+fi
+
+cat > /etc/systemd/system/skyfam-yallbot.service <<'EOF_YALLBOT_SERVICE'
+[Unit]
+Description=SkyFam YallBot livestream detection
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/dashboard
+ExecStart=/usr/bin/python3 /opt/dashboard/check_yallbot.py
+TimeoutStartSec=180
+EOF_YALLBOT_SERVICE
+
+cat > /etc/systemd/system/skyfam-yallbot.timer <<'EOF_YALLBOT_TIMER'
+[Unit]
+Description=Daily SkyFam YallBot livestream check
+
+[Timer]
+OnCalendar=*-*-* 08:00:00
+Persistent=true
+Unit=skyfam-yallbot.service
+
+[Install]
+WantedBy=timers.target
+EOF_YALLBOT_TIMER
+
+
 systemctl daemon-reload
 
 systemctl enable --now \
@@ -248,6 +293,17 @@ systemctl enable --now \
     familychat.service \
     skyfam-radio.service \
     skyfam-familychat-cleanup.timer
+
+if systemctl enable --now skyfam-yallbot.timer; then
+    echo "Daily YallBot check enabled."
+else
+    echo "WARNING: YallBot timer could not be enabled."
+fi
+
+if ! systemctl start skyfam-yallbot.service; then
+    echo "WARNING: Initial YallBot detection failed."
+fi
+
 
 # ------------------------------------------------------------
 # Verify local services
