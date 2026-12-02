@@ -228,7 +228,7 @@ YallBot detection update without reinstalling SkyFam.
 
 After pulling the latest repository changes, run:
 
-    sudo bash update-yallbot.sh
+    sudo bash update.sh
 
 This upgrade installs the required detection dependencies,
 deploys the updated dashboard template, and enables the

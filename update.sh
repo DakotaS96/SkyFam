@@ -18,7 +18,7 @@ if [[ ! -f "${SCRIPT_DIR}/dashboard/check_yallbot.py" ]]; then
     exit 1
 fi
 
-echo "Updating SkyFam YallBot detection..."
+echo "Updating SkyFam..."
 
 BACKUP="/var/backups/skyfam-yallbot/$(date +%Y%m%d-%H%M%S)"
 install -d -m 700 "$BACKUP"
@@ -98,7 +98,7 @@ fi
 systemctl restart dashboard.service
 
 echo
-echo "SkyFam YallBot update completed."
+echo "SkyFam update completed."
 echo "Refresh your dashboard after the service starts."
 echo "Backup location: $BACKUP"
 echo
