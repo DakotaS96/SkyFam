@@ -504,6 +504,17 @@ esac
 # Finish
 # ------------------------------------------------------------
 
+
+# Install the permanent SkyFam update command.
+
+echo "Installing SkyFam update command..."
+
+install -m 755 \
+    "${SCRIPT_DIR}/update.sh" \
+    /usr/local/bin/skyfam-update
+
+echo "Future updates: sudo skyfam-update"
+
 SERVER_IP="$(hostname -I 2>/dev/null | awk '{print $1}')"
 
 echo

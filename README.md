@@ -205,44 +205,44 @@ That's it — SkyFam should now be running.
 
 # Updating SkyFam
 
-SkyFam is still under active development, so check the project notes before applying major updates.
+To download and install the latest SkyFam version, run:
 
-If you installed SkyFam from GitHub, first go to the folder where you originally cloned the project:
+    sudo skyfam-update
 
-```bash
-cd SkyFam
-```
+You can run this command from any directory.
 
-Download the latest repository changes:
+The updater downloads a clean copy of SkyFam, backs up
+application files, preserves user data, updates dependencies,
+and verifies application services.
 
-```bash
-git pull
-```
+Your original Git repository is not modified.
 
-Some updates may require restarting services.
+## Older SkyFam installations
 
-## YallBot Automatic Detection Upgrade
+If the skyfam-update command is not available, download
+the latest repository changes and run update.sh once.
 
-Existing SkyFam installations can receive the automatic
-YallBot detection update without reinstalling SkyFam.
-
-After pulling the latest repository changes, run:
-
+    cd SkyFam
+    git pull
     sudo bash update.sh
 
-This upgrade installs the required detection dependencies,
-deploys the updated dashboard template, and enables the
-daily 8:00 AM YallBot detection timer.
+If Git reports conflicting local modifications, preserve
+them with git stash before pulling the update.
 
-Existing administrator passwords, API keys, uploaded photos,
-FamilyChat messages, radio settings, and public URLs are
-not modified.
+After this one-time migration, use:
 
-The previous dashboard template is backed up before deployment.
-Custom dashboard template modifications may need to be reapplied.
+    sudo skyfam-update
 
-The dashboard service will restart during the upgrade.
+## Important information
 
+Application services will briefly restart during an update.
+
+Administrator passwords, API keys, public URLs, family
+photos, chat messages, attachments, radio stations and
+custom radio logos are preserved by the update exclusions.
+
+Custom application code may be replaced. Application
+backups are retained under /var/backups.
 
 ---
 

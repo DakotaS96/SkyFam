@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO="https://github.com/DakotaS96/SkyFam.git"
 
 if [[ "$EUID" -ne 0 ]]; then
-    echo "Please run this script using sudo."
+    echo "Please run using sudo bash update.sh"
     exit 1
 fi
 
@@ -13,93 +13,39 @@ if [[ ! -f /opt/dashboard/app.py ]]; then
     exit 1
 fi
 
-if [[ ! -f "${SCRIPT_DIR}/dashboard/check_yallbot.py" ]]; then
-    echo "YallBot source files not found."
+exec 9>/run/lock/skyfam-update.lock
+
+if ! flock -n 9; then
+    echo "Another SkyFam update is already running."
     exit 1
 fi
 
-echo "Updating SkyFam..."
+WORKDIR="$(mktemp -d /tmp/skyfam-update.XXXXXXXX)"
 
-BACKUP="/var/backups/skyfam-yallbot/$(date +%Y%m%d-%H%M%S)"
-install -d -m 700 "$BACKUP"
+trap 'rm -rf -- "$WORKDIR"' EXIT
 
-cp -a /opt/dashboard/templates/index.html "$BACKUP/"
+echo "========================================"
+echo "         SkyFam Software Update"
+echo "========================================"
+echo
+echo "Downloading the latest SkyFam version..."
 
-if [[ -f /opt/dashboard/check_yallbot.py ]]; then
-    cp -a /opt/dashboard/check_yallbot.py "$BACKUP/"
-fi
-
-if [[ -f /etc/cron.d/yallbot ]]; then
-    cp -a /etc/cron.d/yallbot "$BACKUP/"
-fi
-
-echo "Backup created: $BACKUP"
-
-apt install -y python3-venv python3-requests
-
-if python3 -m venv /opt/yallbot-venv && \
-    /opt/yallbot-venv/bin/python -m pip install --upgrade yt-dlp
-then
-    echo "yt-dlp installed successfully."
-else
-    echo "WARNING: yt-dlp installation failed."
-    echo "Optional API fallback remains available."
-fi
-
-install -m 644 \
-    "${SCRIPT_DIR}/dashboard/check_yallbot.py" \
-    /opt/dashboard/check_yallbot.py
-
-install -m 644 \
-    "${SCRIPT_DIR}/dashboard/templates/index.html" \
-    /opt/dashboard/templates/index.html
-
-cat > /etc/systemd/system/skyfam-yallbot.service <<'SERVICE'
-[Unit]
-Description=SkyFam YallBot livestream detection
-Wants=network-online.target
-After=network-online.target
-
-[Service]
-Type=oneshot
-WorkingDirectory=/opt/dashboard
-ExecStart=/usr/bin/python3 /opt/dashboard/check_yallbot.py
-TimeoutStartSec=180
-SERVICE
-
-cat > /etc/systemd/system/skyfam-yallbot.timer <<'TIMER'
-[Unit]
-Description=Daily SkyFam YallBot livestream check
-
-[Timer]
-OnCalendar=*-*-* 08:00:00
-Persistent=true
-Unit=skyfam-yallbot.service
-
-[Install]
-WantedBy=timers.target
-TIMER
-
-systemctl daemon-reload
-systemctl enable --now skyfam-yallbot.timer
-
-# Remove the legacy dedicated YallBot cron job.
-# Ryan Hall's existing cron schedule is not modified.
-if [[ -f /etc/cron.d/yallbot ]] && \
-    grep -Fq '/opt/dashboard/check_yallbot.py' /etc/cron.d/yallbot
-then
-    rm /etc/cron.d/yallbot
-fi
-
-if ! systemctl start skyfam-yallbot.service; then
-    echo "WARNING: Initial detection failed."
-fi
-
-systemctl restart dashboard.service
+git clone --depth 1 --branch main \
+    "$REPO" "$WORKDIR/SkyFam"
 
 echo
-echo "SkyFam update completed."
-echo "Refresh your dashboard after the service starts."
-echo "Backup location: $BACKUP"
+echo "Downloaded version:"
+git -C "$WORKDIR/SkyFam" log -1 --oneline
+
+if [[ ! -f "$WORKDIR/SkyFam/update-local.sh" ]]; then
+    echo "Deployment script missing."
+    echo "No changes made to your installation."
+    exit 1
+fi
+
+bash -n "$WORKDIR/SkyFam/update-local.sh"
+
 echo
-systemctl list-timers skyfam-yallbot.timer --no-pager
+echo "Applying SkyFam update..."
+
+bash "$WORKDIR/SkyFam/update-local.sh"
